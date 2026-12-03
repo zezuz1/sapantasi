@@ -1440,11 +1440,32 @@ function disKaydet(ch){
     const m=dbDocs[p.by]; if(m&&gecerli(m)&&(m.c.length>o.c.length||(m.c===o.c&&m.ad===o.ad&&m.grup===o.grup))) return;
     yaz(p.by,belge(o)); });
 }
+/* --- web sitesi sürümü: sonuçlar Google Apps Script'e kaydedilir --- */
+const WEB_URL='https://script.google.com/macros/s/AKfycbzeOmY44AgpWI5xJDJMuN5pKKnX78YatbUylp1a5__l8w6Psz5Dp2-TrWVl7gcbT_os/exec';
+let webMod=false, webAnahtar=null;
+function webKimlik(){ let i=null; try{ i=localStorage.getItem('sapantasi-uid'); }catch(e){} if(!i){ i='w'+Math.random().toString(36).slice(2,12)+Date.now().toString(36); try{ localStorage.setItem('sapantasi-uid',i); }catch(e){} } return i; }
+const webGet=q=>fetch(WEB_URL+'?'+new URLSearchParams(q).toString()).then(r=>r.json());
+function webDb(){ return {
+  doc(yol){ const id=yol.split('/')[1]; return {
+    set(data){ return fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,kayit:data})}).then(r=>r.json()).then(j=>{ if(!j||!j.ok) throw j; }); },
+    delete(){ return webAnahtar?webGet({anahtar:webAnahtar,islem:'sil',id}):Promise.resolve(); } }; },
+  collection(){ return { onSnapshot(cb){
+    const cek=()=>webGet({islem:'liste'}).then(j=>{ if(j&&j.ok){ const v=j.veri||{}; cb({docs:Object.keys(v).map(id=>({id,data:()=>v[id]})),metadata:{fromCache:false}}); } }).catch(()=>{});
+    cek(); setInterval(cek,sahip?5000:15000); } }; } }; }
+async function webHazirla(){
+  webMod=true; uid=webKimlik();
+  let k=null; const q=new URLSearchParams(location.search);
+  if(q.get('kurucu')){ k=q.get('kurucu'); try{ sessionStorage.setItem('sapantasi-k',k); }catch(e){} try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+  else { try{ k=sessionStorage.getItem('sapantasi-k'); }catch(e){} }
+  if(k){ try{ const j=await webGet({islem:'kontrol',anahtar:k}); if(j&&j.ok){ webAnahtar=k; sahip=true; } }catch(e){} }
+  db=webDb();
+}
 async function baglan(){
-  const c=window.claude; if(!c||!c.use){ sagCiz(); return; }
-  const al=n=>c.use(n).catch(()=>null);
-  [db,user,room,dl]=await Promise.all([al('db'),al('user'),al('room'),al('downloads')]);
-  if(user){ try{ uid=await user.id(); }catch(e){} try{ sahip=!!(await user.isOwner()); }catch(e){} }
+  const c=window.claude;
+  if(c&&c.use){ const al=n=>c.use(n).catch(()=>null);
+    [db,user,room,dl]=await Promise.all([al('db'),al('user'),al('room'),al('downloads')]);
+    if(user){ try{ uid=await user.id(); }catch(e){} try{ sahip=!!(await user.isOwner()); }catch(e){} } }
+  else await webHazirla();
   $('panelBtn').hidden=!sahip; $('yenidenBtn').hidden=!sahip;
   if(sahip&&room) room.presence({o:null}).catch(()=>{});
   if(db){ const sure=setTimeout(()=>{ if(!dbHazir) sagCiz(); },10000);
@@ -1519,8 +1540,8 @@ document.addEventListener('click',async ev=>{
   if(a==='detay'){ detayId=b.dataset.id; silOnay=null; panelCiz(); return; }
   if(a==='detay-kapat'){ detayId=null; panelCiz(); return; }
   if(a==='sil'){ const id=b.dataset.id; if(silOnay!==id){ silOnay=id; panelCiz(); return; } silOnay=null; detayId=null; if(db) yazZinciri=yazZinciri.then(()=>db.doc('oyuncular/'+id).delete()).catch(()=>{}); delete dbDocs[id]; panelCiz(); return; }
-  if(a==='sifirla'){ if(!sifirOnay){ sifirOnay=true; panelCiz(); return; } sifirOnay=false; if(db){ Object.keys(dbDocs).forEach(id=>{ yazZinciri=yazZinciri.then(()=>db.doc('oyuncular/'+id).delete()).catch(()=>{}); }); } dbDocs={}; panelCiz(); return; }
-  if(a==='csv'){ const t=csvMetni(); if(dl){ try{ await dl.save({filename:'cinaralti-sonuclar.csv',data:t}); }catch(e){} } return; }
+  if(a==='sifirla'){ if(!sifirOnay){ sifirOnay=true; panelCiz(); return; } sifirOnay=false; if(webMod&&webAnahtar){ yazZinciri=yazZinciri.then(()=>webGet({anahtar:webAnahtar,islem:'sifirla'})).catch(()=>{}); } else if(db){ Object.keys(dbDocs).forEach(id=>{ yazZinciri=yazZinciri.then(()=>db.doc('oyuncular/'+id).delete()).catch(()=>{}); }); } dbDocs={}; panelCiz(); return; }
+  if(a==='csv'){ const t=csvMetni(); if(dl){ try{ await dl.save({filename:'cinaralti-sonuclar.csv',data:t}); }catch(e){} } else { const u=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'})), a=document.createElement('a'); a.href=u; a.download='sapantasi-sonuclar.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); } return; }
 });
 document.addEventListener('keydown',ev=>{ const r=ev.target.closest&&ev.target.closest('tr.tik'); if(r&&(ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); r.click(); } if(ev.key==='Escape') $('kurallar').hidden=true; });
 
