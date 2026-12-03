@@ -1300,7 +1300,7 @@ function sagCiz(){
     s='<div class="kart"><div class="ust-etiket">'+L('20 bölüm · 4 grup · kendi cihazından','20 chapters · 4 groups · on your own device')+'</div><h2>'+L('Mahallenin on yılı senin kararlarınla yazılacak.','Ten years of the neighborhood will be written by your decisions.')+'</h2>'+
       '<p class="hikaye">'+L('Sapantaşı\'nda fabrika taşınmak üzere, kiralar kıpırdıyor, banka kapıyı kapatmaya hazırlanıyor. Herkes aynı hikayeyi yaşayacak ama herkes kendi grubunun gözünden karar verecek.','In Sapantaşı the factory is about to relocate, rents are stirring, and the bank is getting ready to close its doors. Everyone will live the same story, but each will decide through their own group\'s eyes.')+'</p>'+
       '<div class="giris-izgara">'+GRUP_SIRA.map(k=>{const g=GRUPLAR[k];return '<div class="grup-kutu" style="border-color:'+g.renk+'"><b>'+esc(g.ad)+'</b><span>'+esc(g.alt)+'</span></div>';}).join('')+'</div>'+
-      '<label class="et" for="adGir">'+L('Sıralamada görünecek adın','Your name for the leaderboard')+'</label><input class="ad" id="adGir" maxlength="24" autocomplete="off" placeholder="'+L('Ad ya da rumuz','Name or nickname')+'" value="'+esc(S.ad)+'">'+
+      '<label class="et" for="adGir">'+L('Adın ve soyadın','Your first and last name')+'</label><input class="ad" id="adGir" maxlength="40" autocomplete="name" placeholder="'+L('Ad Soyad','First and last name')+'" value="'+esc(S.ad)+'">'+
       '<div class="satir"><button class="btn ana" data-act="katil">'+L('Oyuna katıl','Join the game')+'</button><button class="btn" '+B2+' data-act="kurallar">'+L('Kuralları oku','Read the rules')+'</button></div>'+
       (sahip?'<div class="kurucu-sec"><b>'+L('Kurucu deneme modu','Host test mode')+'</b><span class="not">'+L('Denemelerin sıralamaya ve panele yazılmaz. Hangi grubun sorularını görmek istiyorsun?','Your test runs are not written to the leaderboard or the panel. Which group\'s questions do you want to see?')+'</span><div class="secim-sat">'+[['',L('Rastgele','Random')]].concat(GRUP_SIRA.map(k=>[k,GRUPLAR[k].ad])).map((g,i)=>'<label><input type="radio" name="grupSec" value="'+g[0]+'"'+(i===0?' checked':'')+'> '+esc(g[1])+'</label>').join('')+'</div></div>':'')+
       '<p class="not">'+L('Grubun ve personan rastgele atanır. Sonuçların kurucunun ekranına canlı gider.','Your group and persona are assigned at random. Your results go live to the host\'s screen.')+'</p><p class="not" id="baglantiNot"></p></div>';
@@ -1400,7 +1400,7 @@ function render(){ cipCiz(); sagCiz(); haritaCiz(); panelCiz(); fotoCiz(); }
 let db=null,room=null,user=null,dl=null,uid=null,sahip=false,dbDocs={},dbHazir=false,dbYazamaz=false,peers=[],odaBagli=false,yazZinciri=Promise.resolve(),gerYuklendi=false;
 const benId=()=>uid||'ben';
 function gecerli(o){ return o&&typeof o==='object'&&o.sv===2&&GRUPLAR[o.grup]&&typeof o.c==='string'&&/^[0-3]{0,20}$/.test(o.c)&&Number.isInteger(+o.p)&&+o.p>=0&&+o.p<5; }
-function kayit(id,o){ const c=o.c.split(''); return {id,ad:String(o.ad||'Adsız').slice(0,24),grup:o.grup,p:+o.p,c,puan:puanHesap(o.grup,c),dp:dpHesap(o.grup,c),bitti:c.length>=N,bas:+o.bas||0,son:+o.son||0}; }
+function kayit(id,o){ const c=o.c.split(''); return {id,ad:String(o.ad||'Adsız').slice(0,40),grup:o.grup,p:+o.p,c,puan:puanHesap(o.grup,c),dp:dpHesap(o.grup,c),bitti:c.length>=N,bas:+o.bas||0,son:+o.son||0}; }
 function liste(ben){ if(ben===undefined) ben=true;
   const m={};
   Object.keys(dbDocs).forEach(id=>{ const o=dbDocs[id]; if(gecerli(o)) m[id]=kayit(id,o); });
@@ -1522,9 +1522,9 @@ document.addEventListener('click',async ev=>{
   if(a==='dil'){ DIL=b.dataset.d==='en'?'en':'tr'; try{ localStorage.setItem('sapantasi-dil',DIL); }catch(e){} dilUygula(); render(); return; }
   if(a==='kurallar'){ $('kurallar').hidden=false; return; }
   if(a==='kurallar-kapat'){ $('kurallar').hidden=true; return; }
-  if(a==='katil'){ const ad=($('adGir').value||'').trim(); if(!ad){ $('adGir').focus(); $('adGir').style.borderColor='var(--sermaye)'; return; }
+  if(a==='katil'){ const gir=$('adGir'), ad=(gir.value||'').trim().replace(/\s+/g,' '); if(ad.split(' ').length<2){ gir.focus(); gir.style.borderColor='var(--sermaye)'; try{ gir.setCustomValidity(L('Lütfen adını ve soyadını yaz.','Please enter your first and last name.')); gir.reportValidity(); gir.addEventListener('input',()=>gir.setCustomValidity(''),{once:true}); }catch(e){} return; }
     gerYuklendi=true; const at=ata(); const sec=sahip&&document.querySelector('input[name=grupSec]:checked'); if(sec&&sec.value){ at.grup=sec.value; at.p=Math.floor(Math.random()*5); }
-    S.ad=ad.slice(0,24); S.grup=at.grup; S.p=at.p; S.bas=Date.now(); S.faz='persona'; kaydet(); render(); $('sag').scrollIntoView({behavior:'smooth',block:'start'}); return; }
+    S.ad=ad.slice(0,40); S.grup=at.grup; S.p=at.p; S.bas=Date.now(); S.faz='persona'; kaydet(); render(); $('sag').scrollIntoView({behavior:'smooth',block:'start'}); return; }
   if(a==='basla'){ S.faz='sahne'; S.secildi=false; kaydet(); render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
   if(a==='sec'){ const j=+b.dataset.i; const once=haritaDurumu(S);
     if(S.secildi){ if(S.c[S.c.length-1]===String(j)) return; S.c[S.c.length-1]=String(j); }
