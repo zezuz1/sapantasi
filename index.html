@@ -1457,8 +1457,26 @@ async function webHazirla(){
   let k=null; const q=new URLSearchParams(location.search);
   if(q.get('kurucu')){ k=q.get('kurucu'); try{ sessionStorage.setItem('sapantasi-k',k); }catch(e){} try{ history.replaceState(null,'',location.pathname); }catch(e){} }
   else { try{ k=sessionStorage.getItem('sapantasi-k'); }catch(e){} }
-  if(k){ try{ const j=await webGet({islem:'kontrol',anahtar:k}); if(j&&j.ok){ webAnahtar=k; sahip=true; } }catch(e){} }
+  if(k){ let durum='hata';
+    for(let d=0;d<3&&durum==='hata';d++){ try{ const j=await webGet({islem:'kontrol',anahtar:k}); durum=(j&&j.ok)?'acik':'yanlis'; }catch(e){ await new Promise(r=>setTimeout(r,1500)); } }
+    if(durum==='acik'){ webAnahtar=k; sahip=true; } else { try{ sessionStorage.removeItem('sapantasi-k'); }catch(e){} }
+    kurucuBildir(durum); }
   db=webDb();
+}
+function kurucuBildir(durum){
+  const m={acik:[L('Kurucu modu açık: panel sağ üstteki “Kurucu paneli” düğmesinde.','Host mode on: open the “Host panel” button at the top right.'),'#2fae74'],
+    yanlis:[L('Kurucu şifresi yanlış; panel açılmadı. Linki tam olarak kopyaladığından emin ol.','Wrong host key; the panel did not open. Check that you copied the full link.'),'#e0475b'],
+    hata:[L('Google’a bağlanılamadı; panel açılmadı. Reklam engelleyiciyi kapatıp ya da gizli pencerede tekrar dene.','Could not reach Google; the panel did not open. Turn off ad blockers or try a private window.'),'#e0475b']}[durum];
+  const d=document.createElement('div'); d.setAttribute('role','status');
+  d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;z-index:99;background:'+m[1]+';color:#fff;padding:12px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer';
+  d.textContent=m[0]; d.onclick=()=>d.remove(); document.body.appendChild(d); if(durum==='acik') setTimeout(()=>d.remove(),8000);
+}
+async function webAta(ad){
+  const kontrol=new AbortController(), zaman=setTimeout(()=>kontrol.abort(),40000);
+  try{ const j=await fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'ata',id:uid,ad}),signal:kontrol.signal}).then(r=>r.json());
+    if(j&&j.ok&&GRUPLAR[j.grup]&&Number.isInteger(j.p)&&j.p>=0&&j.p<5) return {grup:j.grup,p:j.p}; }catch(e){}
+  finally{ clearTimeout(zaman); }
+  return null;
 }
 async function baglan(){
   const c=window.claude;
@@ -1523,7 +1541,7 @@ document.addEventListener('click',async ev=>{
   if(a==='kurallar'){ $('kurallar').hidden=false; return; }
   if(a==='kurallar-kapat'){ $('kurallar').hidden=true; return; }
   if(a==='katil'){ const gir=$('adGir'), ad=(gir.value||'').trim().replace(/\s+/g,' '); if(ad.split(' ').length<2){ gir.focus(); gir.style.borderColor='var(--sermaye)'; try{ gir.setCustomValidity(L('Lütfen adını ve soyadını yaz.','Please enter your first and last name.')); gir.reportValidity(); gir.addEventListener('input',()=>gir.setCustomValidity(''),{once:true}); }catch(e){} return; }
-    gerYuklendi=true; const at=ata(); const sec=sahip&&document.querySelector('input[name=grupSec]:checked'); if(sec&&sec.value){ at.grup=sec.value; at.p=Math.floor(Math.random()*5); }
+    gerYuklendi=true; let at=ata(); if(webMod&&!sahip){ b.disabled=true; b.textContent=L('Grubun belirleniyor…','Assigning your group…'); const sv=await webAta(ad.slice(0,40)); if(sv) at=sv; } const sec=sahip&&document.querySelector('input[name=grupSec]:checked'); if(sec&&sec.value){ at.grup=sec.value; at.p=Math.floor(Math.random()*5); }
     S.ad=ad.slice(0,40); S.grup=at.grup; S.p=at.p; S.bas=Date.now(); S.faz='persona'; kaydet(); render(); $('sag').scrollIntoView({behavior:'smooth',block:'start'}); return; }
   if(a==='basla'){ S.faz='sahne'; S.secildi=false; kaydet(); render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
   if(a==='sec'){ const j=+b.dataset.i; const once=haritaDurumu(S);
