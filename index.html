@@ -1445,15 +1445,33 @@ const WEB_URL='https://script.google.com/macros/s/AKfycbzeOmY44AgpWI5xJDJMuN5pKK
 let webMod=false, webAnahtar=null;
 function webKimlik(){ let i=null; try{ i=localStorage.getItem('sapantasi-uid'); }catch(e){} if(!i){ i='w'+Math.random().toString(36).slice(2,12)+Date.now().toString(36); try{ localStorage.setItem('sapantasi-uid',i); }catch(e){} } return i; }
 const webGet=q=>fetch(WEB_URL+'?'+new URLSearchParams(q).toString()).then(r=>r.json());
+// kayıtlar sıraya alınır; bağlantı koparsa en güncel hali başarılı olana kadar yeniden denenir
+const webBekleyen={}, webUcuyor={};
+async function webGonder(id){
+  webUcuyor[id]=true; webRozet(); let n=0;
+  while(webBekleyen[id]){ const d=webBekleyen[id]; delete webBekleyen[id];
+    try{ const j=await fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,kayit:d})}).then(r=>r.json()); if(!j||!j.ok) throw 0; n=0; }
+    catch(e){ if(!webBekleyen[id]) webBekleyen[id]=d; n++; webRozet(n); await new Promise(r=>setTimeout(r,Math.min(15000,1500*n))); } }
+  webUcuyor[id]=false; webRozet();
+}
+let webRozetEl=null, webRozetZaman=0;
+function webRozet(hata){
+  if(sahip) return;
+  if(!webRozetEl){ webRozetEl=document.createElement('div'); webRozetEl.setAttribute('role','status'); webRozetEl.style.cssText='position:fixed;right:12px;bottom:12px;z-index:98;background:rgba(10,20,40,.88);color:#fff;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;pointer-events:none'; document.body.appendChild(webRozetEl); }
+  const bekliyor=Object.keys(webUcuyor).some(k=>webUcuyor[k]);
+  clearTimeout(webRozetZaman); webRozetEl.hidden=false;
+  if(bekliyor){ webRozetEl.textContent=hata>1?L('⏳ Bağlantı yavaş, kaydetmeye devam ediliyor… sayfayı kapatma','⏳ Slow connection, still saving… keep this page open'):L('⏳ Kaydediliyor…','⏳ Saving…'); webRozetEl.style.color=hata>1?'#ffcf70':'#fff'; }
+  else { webRozetEl.textContent=L('✓ Kaydedildi','✓ Saved'); webRozetEl.style.color='#7ee2a8'; webRozetZaman=setTimeout(()=>{ webRozetEl.hidden=true; },2500); }
+}
 function webDb(){ return {
   doc(yol){ const id=yol.split('/')[1]; return {
-    set(data){ return fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,kayit:data})}).then(r=>r.json()).then(j=>{ if(!j||!j.ok) throw j; }); },
+    set(data){ webBekleyen[id]=data; if(!webUcuyor[id]) webGonder(id); return Promise.resolve(); },
     delete(){ return webAnahtar?webGet({anahtar:webAnahtar,islem:'sil',id}):Promise.resolve(); } }; },
   collection(){ return { onSnapshot(cb){
     const ver=v=>cb({docs:Object.keys(v).map(id=>({id,data:()=>v[id]})),metadata:{fromCache:false}});
     if(sahip){ try{ const o=JSON.parse(sessionStorage.getItem('sapantasi-liste')||'null'); if(o) ver(o); }catch(e){} }
     const cek=()=>webGet({islem:'liste'}).then(j=>{ if(j&&j.ok){ const v=j.veri||{}; webSon=Date.now(); if(sahip){ try{ sessionStorage.setItem('sapantasi-liste',JSON.stringify(v)); }catch(e){} } ver(v); } }).catch(()=>{})
-      .finally(()=>setTimeout(cek,sahip?4000:15000));
+      .finally(()=>setTimeout(cek,sahip?4000:(S.grup&&S.faz!=='son'?60000:15000)));
     cek(); } }; } }; }
 async function webHazirla(){
   webMod=true; uid=webKimlik();
