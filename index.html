@@ -138,6 +138,11 @@ input.ad{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:2px sol
 .dp-kutu .dp-b{font-family:var(--tabela);font-weight:700;font-size:40px;line-height:1}
 .dp-kutu .dp-et{font-size:13px;color:var(--kmuted)}
 .dp-kutu p{margin:0;flex:1 1 220px;font-size:14px}
+.kod-kutu{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;padding:12px 14px;border-radius:10px;background:#fff;border:2px dashed var(--kline)}
+.kod-kutu .kod{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:22px;letter-spacing:.06em;color:var(--kink)}
+.kod-kutu p{margin:0;flex:1 1 220px;font-size:13px;color:var(--kmuted)}
+.kod-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}
+.kod-mesaj{margin:6px 0 0;font-size:14px}
 .lb{list-style:none;padding:0;margin:8px 0 0;font-size:15px}
 .lb li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid var(--kline);align-items:baseline}
 .lb li.ben{font-weight:700;background:#fffbe6}
@@ -200,6 +205,7 @@ svg text{font-family:var(--tabela);font-weight:700}
   </main>
   <section class="fotolar" id="fotolar" hidden aria-label="100 puan alınsaydı"></section>
   <section class="panel" id="panel" hidden></section>
+  <section class="panel" id="kodPanel" hidden></section>
 </div>
 
 <div class="perde" id="kurallar" hidden>
@@ -1329,6 +1335,7 @@ function sagCiz(){
       '<h2 style="margin-top:6px">'+(sira?L(esc(g.ad)+' grubunda '+sira+'. sıradasın','You are #'+sira+' in the '+esc(g.ad)+' group'):L('Puanın kaydedildi','Your score is saved'))+'</h2>'+
       '<p class="not">'+(L_.length>1?L(L_.length+' oyuncu arasında. Sıralama diğerleri bitirdikçe canlı güncellenir.','Out of '+L_.length+' players. The ranking updates live as others finish.'):L('Grubundan başka oyuncular bitirdikçe sıralama burada belirecek.','The ranking will appear here as other players in your group finish.'))+'</p>'+
       (()=>{ const D=dpListe(true), ds=D.findIndex(r=>r.id===benId())+1, dp=dpHesap(S.grup,S.c); return '<div class="dp-kutu"><div><span class="dp-et">'+L('DeFilippis puanın ','Your DeFilippis score ')+'</span><span class="dp-b">'+dp+'</span><span class="dp-et"> / 100</span></div><p>'+L('Kararlarının kitabın idealine ne kadar yakın olduğu; grubunun izin verdiği en kötü ve en iyi yol arasında ölçülür. ','How close your decisions are to the book\'s ideal, measured between the worst and best paths your group allows. ')+(ds?L('Bitiren '+D.length+' oyuncu arasında <b>'+ds+'.</b> sıradasın'+(ds===1?' — şu an DeFilippis birincisisin.':'.'),'You are <b>#'+ds+'</b> among '+D.length+' players who finished'+(ds===1?' — you are currently the DeFilippis champion.':'.')):'')+'</p></div>'; })()+
+      (()=>{ const kod=sonucKodu(S.grup,S.p,S.c); return kod?'<div class="kod-kutu"><div><div class="dp-et">'+L('Sonuç kodun','Your result code')+'</div><div class="kod">'+kod+'</div></div><p>'+L('Sonucun kurucuya ulaşmazsa bu kodu ona ver ya da fotoğrafını çek; sonucun aynen eklenir.','If your result does not reach the host, give them this code or a photo of it; your result will be added exactly.')+'</p></div>':''; })()+
       '<ol class="lb">'+L_.map((r,j)=>'<li class="'+(r.id===benId()?'ben':'')+'"><span class="s">'+(j+1)+'.</span><span>'+esc(r.ad)+(r.id===benId()?L(' (sen)',' (you)'):'')+'<span class="alt">'+esc(g.personalar[r.p]?g.personalar[r.p][0]:'')+' · '+(r.bitti?L('bitirdi','finished'):r.c.length+'/'+N+L(' bölüm',' chapters'))+'</span></span><span class="pu">'+r.puan+'</span></li>').join('')+'</ol>'+
       '<h2 style="font-size:26px;margin-top:22px">'+L('Sapantaşı\'nda on yıl sonra','Sapantaşı ten years later')+'</h2><div class="olay">'+sonHikaye(S).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>'+
       '<div class="satir" style="justify-content:space-between"><h2 style="font-size:26px;margin:0">'+L('Kararların','Your decisions')+'</h2><button class="btn" '+B2+' data-act="puan-detay" aria-expanded="'+puanDetay+'">'+(puanDetay?L('Detayları gizle','Hide details'):L('Puan detayları','Score details'))+'</button></div>'+
@@ -1400,7 +1407,7 @@ function render(){ cipCiz(); sagCiz(); haritaCiz(); panelCiz(); fotoCiz(); }
 let db=null,room=null,user=null,dl=null,uid=null,sahip=false,dbDocs={},dbHazir=false,dbYazamaz=false,peers=[],odaBagli=false,yazZinciri=Promise.resolve(),gerYuklendi=false;
 const benId=()=>uid||'ben';
 function gecerli(o){ return o&&typeof o==='object'&&o.sv===2&&GRUPLAR[o.grup]&&typeof o.c==='string'&&/^[0-3]{0,20}$/.test(o.c)&&Number.isInteger(+o.p)&&+o.p>=0&&+o.p<5; }
-function kayit(id,o){ const c=o.c.split(''); return {id,ad:String(o.ad||'Adsız').slice(0,40),grup:o.grup,p:+o.p,c,puan:puanHesap(o.grup,c),dp:dpHesap(o.grup,c),bitti:c.length>=N,bas:+o.bas||0,son:+o.son||0}; }
+function kayit(id,o){ const c=o.c.split(''); return {id,ad:String(o.ad||'Adsız').slice(0,40)+(o.elle?L(' (kodla)',' (code)'):''),grup:o.grup,p:+o.p,c,puan:puanHesap(o.grup,c),dp:dpHesap(o.grup,c),bitti:c.length>=N,bas:+o.bas||0,son:+o.son||0}; }
 function liste(ben){ if(ben===undefined) ben=true;
   const m={};
   Object.keys(dbDocs).forEach(id=>{ const o=dbDocs[id]; if(gecerli(o)) m[id]=kayit(id,o); });
@@ -1411,6 +1418,34 @@ function liste(ben){ if(ben===undefined) ben=true;
 }
 function dpListe(ben){ return liste(ben).filter(r=>r.bitti&&r.dp!=null).sort((a,b)=>b.dp-a.dp||((a.son||9e15)-(b.son||9e15))); }
 function grupListe(g,ben){ return liste(ben).filter(r=>r.grup===g).sort((a,b)=>b.puan-a.puan||(b.bitti-a.bitti)||((a.son||9e15)-(b.son||9e15))||b.c.length-a.c.length); }
+/* --- sonuç kodu: grup + persona + 20 cevap + kontrol hanesi --- */
+const KOD_G={halk:'H',sermaye:'K',belediye:'B',orgut:'O'}, KOD_GR={H:'halk',K:'sermaye',B:'belediye',O:'orgut'};
+function sonucKodu(grup,p,c){ const d=Array.isArray(c)?c.join(''):String(c||''); if(d.length!==N||!KOD_G[grup]) return '';
+  let hx=''; for(let i=0;i<N;i+=2) hx+=(+d[i]*4+ +d[i+1]).toString(16).toUpperCase();
+  const g=KOD_G[grup], v=['HKBO'.indexOf(g),+p].concat(hx.split('').map(x=>parseInt(x,16)));
+  let f=2,t=0; for(let i=v.length-1;i>=0;i--){ const e=f*v[i]; f=3-f; t+=Math.floor(e/16)+e%16; } // Luhn mod 16: tek karakter hatalarının hepsini yakalar
+  return g+(+p+1)+'-'+hx.slice(0,5)+'-'+hx.slice(5)+'-'+((16-t%16)%16).toString(16).toUpperCase(); }
+function kodCoz(metin){ const s=String(metin||'').toLocaleUpperCase('tr').replace(/[^0-9A-ZÖ]/g,''); if(s.length!==13) return null;
+  const g=s[0]==='0'||s[0]==='Ö'?'O':s[0], grup=KOD_GR[g], p=+s[1]-1; if(!grup||!(p>=0&&p<5)) return null;
+  const hx=s.slice(2,12).replace(/O/g,'0').replace(/[IL]/g,'1'), k=s[12].replace('O','0'); if(!/^[0-9A-F]{10}$/.test(hx)) return null;
+  let c=''; for(const ch of hx){ const v=parseInt(ch,16); c+=Math.floor(v/4)+''+(v%4); }
+  return sonucKodu(grup,p,c)===g+(p+1)+'-'+hx.slice(0,5)+'-'+hx.slice(5)+'-'+k?{grup,p,c}:null; }
+let kodOnizleme=null, kodMesaj='';
+function kodPanelCiz(){
+  const el=$('kodPanel'); if(!el) return; el.hidden=!(sahip&&panelAcik); if(el.hidden) return;
+  if(el.dataset.kuruldu){ $('kodSonuc').innerHTML=kodSonucHTML(); return; }
+  el.dataset.kuruldu='1';
+  el.innerHTML='<div class="kart"><h2 style="margin:0">'+L('Kodla sonuç ekle','Add a result by code')+'</h2><p class="not" style="margin:4px 0 0">'+L('Bir öğrencinin sonucu panele düşmediyse bitiş ekranındaki sonuç kodunu ve adını buraya yaz. Sonuç tabloya, sıralamaya ve DeFilippis yarışmasına aynen eklenir.','If a student\'s result did not arrive, type the result code from their end screen and their name. It is added to the table, the ranking and the DeFilippis contest.')+'</p>'+
+    '<div class="kod-form"><input class="ad" id="kodAd" autocomplete="off" placeholder="'+L('Ad Soyad','First and last name')+'"><input class="ad" id="kodGir" autocomplete="off" spellcheck="false" placeholder="'+L('Sonuç kodu, ör. H3-7A2F0-9C4B1-K','Result code, e.g. H3-7A2F0-9C4B1-K')+'" style="font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase"></div>'+
+    '<div class="satir" style="margin:0"><button class="btn" '+B2+' data-act="kod-kontrol">'+L('Kodu kontrol et','Check code')+'</button></div><div id="kodSonuc">'+kodSonucHTML()+'</div></div>';
+}
+function kodSonucHTML(){
+  let h=kodMesaj?'<p class="kod-mesaj">'+kodMesaj+'</p>':'';
+  if(kodOnizleme){ const o=kodOnizleme, g=GRUPLAR[o.grup], cs=o.c.split('');
+    h+='<div class="dp-kutu" style="border-left-color:'+g.renk+'"><p><b>'+esc(o.ad)+'</b> · '+esc(g.ad)+' · '+esc(g.personalar[o.p]?g.personalar[o.p][0]:'')+'<br>'+L('Rol puanı ','Role score ')+'<b>'+puanHesap(o.grup,cs)+'</b> / '+MAKS+' · DeFilippis <b>'+dpHesap(o.grup,cs)+'</b></p>'+
+      '<button class="btn ana" data-act="kod-ekle">'+L('Yarışmaya ekle','Add to the contest')+'</button></div>'; }
+  return h;
+}
 function belge(o){ return {sv:2,ad:o.ad,grup:o.grup,p:+o.p,c:o.c,soru:o.c.length,puan:puanHesap(o.grup,o.c.split('')),dp:dpHesap(o.grup,o.c.split('')),bitti:o.c.length>=N,bas:+o.bas||0,son:+o.son||0,t:Date.now()}; }
 function yaz(id,data){ if(!db) return; yazZinciri=yazZinciri.then(()=>db.doc('oyuncular/'+id).set(data)).catch(e=>{ if(id===uid&&e&&e.code==='invalid_argument'){ dbYazamaz=true; sagCiz(); } }); }
 function benimO(){ return {sv:2,ad:S.ad,grup:S.grup,p:S.p,c:cStr(S),bas:S.bas,son:S.son,id:uid}; }
@@ -1542,7 +1577,7 @@ function ata(){
 /* --- kurucu paneli --- */
 let panelAcik=false, detayId=null, sifirOnay=false, silOnay=null;
 function panelCiz(){
-  const el=$('panel'); el.hidden=!(sahip&&panelAcik); if(el.hidden) return;
+  const el=$('panel'); el.hidden=!(sahip&&panelAcik); kodPanelCiz(); if(el.hidden) return;
   const L_=liste(false), canli=peers.filter(p=>!p.isMe&&p.kind==='viewer').length;
   let s='<div class="kart"><div class="panel-ust"><div><h2>'+L('Kurucu paneli','Host panel')+'</h2><div class="mini"><span class="canli"></span>'+L('Şu an bağlı: ','Connected now: ')+canli+L(' cihaz · Toplam oyuncu: ',' devices · Total players: ')+L_.length+L(' · Bitiren: ',' · Finished: ')+L_.filter(r=>r.bitti).length+'</div></div>'+
     '<div class="satir" style="margin:0"><button class="btn" '+B2+' data-act="csv">'+L('CSV indir','Download CSV')+'</button><button class="btn kirmizi" style="background:#fff" data-act="sifirla">'+(sifirOnay?L('Emin misin? Tüm sonuçlar silinecek','Are you sure? All results will be deleted'):L('Oyunu sıfırla','Reset game'))+'</button><button class="btn" '+B2+' data-act="panel">'+L('Kapat','Close')+'</button></div></div>'+
@@ -1576,7 +1611,7 @@ function csvMetni(){
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]'); if(!b||b.disabled) return;
   const a=b.dataset.act;
-  if(a==='dil'){ DIL=b.dataset.d==='en'?'en':'tr'; try{ localStorage.setItem('sapantasi-dil',DIL); }catch(e){} dilUygula(); render(); return; }
+  if(a==='dil'){ DIL=b.dataset.d==='en'?'en':'tr'; { const kp=$('kodPanel'); if(kp) delete kp.dataset.kuruldu; } try{ localStorage.setItem('sapantasi-dil',DIL); }catch(e){} dilUygula(); render(); return; }
   if(a==='kurallar'){ $('kurallar').hidden=false; return; }
   if(a==='kurallar-kapat'){ $('kurallar').hidden=true; return; }
   if(a==='katil'){ const gir=$('adGir'), ad=(gir.value||'').trim().replace(/\s+/g,' '); if(ad.split(' ').length<2){ gir.focus(); gir.style.borderColor='var(--sermaye)'; try{ gir.setCustomValidity(L('Lütfen adını ve soyadını yaz.','Please enter your first and last name.')); gir.reportValidity(); gir.addEventListener('input',()=>gir.setCustomValidity(''),{once:true}); }catch(e){} return; }
@@ -1592,6 +1627,19 @@ document.addEventListener('click',async ev=>{
   if(a==='yeniden'){ S=Object.assign(yeni(),{ad:S.ad}); yeniHucreler=new Set(); try{ localStorage.removeItem('cinaralti-v3'); }catch(e){}
     if(db&&uid&&dbDocs[uid]){ yazZinciri=yazZinciri.then(()=>db.doc('oyuncular/'+uid).delete()).catch(()=>{}); }
     render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if(a==='kod-kontrol'){ const ad=($('kodAd').value||'').trim().replace(/\s+/g,' ').slice(0,40), o=kodCoz($('kodGir').value); kodOnizleme=null;
+    if(!o) kodMesaj='<b style="color:var(--sermaye)">'+L('Kod geçersiz.','Invalid code.')+'</b> '+L('Harfleri ve rakamları kontrol et; 13 karakter olmalı.','Check the letters and digits; it should be 13 characters.');
+    else if(!ad) kodMesaj='<b style="color:var(--sermaye)">'+L('Öğrencinin adını ve soyadını yaz.','Enter the student\'s name.')+'</b>';
+    else { const ayni=Object.keys(dbDocs).map(k=>dbDocs[k]).find(d=>gecerli(d)&&d.grup===o.grup&&d.c===o.c&&+d.p===o.p);
+      if(ayni) kodMesaj='<b style="color:var(--sermaye)">'+L('Bu sonuç zaten listede: ','This result is already listed: ')+esc(ayni.ad)+'</b>';
+      else { kodMesaj=L('Kod geçerli. Bilgileri kontrol et ve ekle:','Code is valid. Check the details and add:'); kodOnizleme=Object.assign({ad},o); } }
+    kodPanelCiz(); return; }
+  if(a==='kod-ekle'){ if(!kodOnizleme) return; const o=kodOnizleme, simdi=Date.now();
+    let h=0; const tohum=o.grup+o.p+o.c+o.ad+simdi; for(let i=0;i<tohum.length;i++) h=(h*31+tohum.charCodeAt(i))>>>0;
+    const id='kod'+h.toString(36), kayitO=Object.assign(belge({ad:o.ad,grup:o.grup,p:o.p,c:o.c,bas:simdi,son:simdi}),{elle:true});
+    dbDocs[id]=kayitO; yaz(id,kayitO);
+    kodMesaj='<b style="color:var(--orgut)">'+L('Eklendi: ','Added: ')+esc(o.ad)+'</b> '+L('Sıralamaya ve DeFilippis yarışmasına dahil.','Included in the ranking and the DeFilippis contest.');
+    kodOnizleme=null; $('kodAd').value=''; $('kodGir').value=''; panelCiz(); return; }
   if(a==='puan-detay'){ puanDetay=!puanDetay; sagCiz(); return; }
   if(a==='panel'){ panelAcik=!panelAcik; detayId=null; sifirOnay=false; panelCiz(); if(panelAcik) $('panel').scrollIntoView({behavior:'smooth'}); return; }
   if(a==='detay'){ detayId=b.dataset.id; silOnay=null; panelCiz(); return; }
