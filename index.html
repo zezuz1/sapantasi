@@ -1485,7 +1485,9 @@ const webBekleyen={}, webUcuyor={};
 async function webGonder(id){
   webUcuyor[id]=true; webRozet(); let n=0;
   while(webBekleyen[id]){ const d=webBekleyen[id]; delete webBekleyen[id];
-    try{ const j=await fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,kayit:d})}).then(r=>r.json()); if(!j||!j.ok) throw 0; n=0; }
+    try{ const j=await fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,kayit:d})}).then(r=>r.json());
+      if(j&&j.hata==='silindi'){ delete webBekleyen[id]; if(id===uid&&!sahip) webSilindi(); break; }
+      if(!j||!j.ok) throw 0; n=0; }
     catch(e){ if(!webBekleyen[id]) webBekleyen[id]=d; n++; webRozet(n); await new Promise(r=>setTimeout(r,Math.min(15000,1500*n))); } }
   webUcuyor[id]=false; webRozet();
 }
@@ -1545,9 +1547,18 @@ function kurucuBildir(durum){
   d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;z-index:99;background:'+m[1]+';color:#fff;padding:12px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer';
   d.textContent=m[0]; d.onclick=()=>d.remove(); document.body.appendChild(d); if(durum==='acik') setTimeout(()=>d.remove(),8000);
 }
+// kurucu bu oyuncuyu sildiyse ya da oyunu sıfırladıysa: cihaz yeni oyuncu olarak baştan başlar
+function webSilindi(){
+  try{ localStorage.removeItem('sapantasi-uid'); localStorage.removeItem('cinaralti-v3'); }catch(e){}
+  uid=webKimlik(); const ad=S.ad; S=Object.assign(yeni(),{ad}); yeniHucreler=new Set(); render();
+  const d=document.createElement('div'); d.setAttribute('role','status');
+  d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;z-index:99;background:#1f4aa8;color:#fff;padding:12px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer';
+  d.textContent=L('Oyun kurucu tarafından sıfırlandı. Adını yazıp yeniden katılabilirsin.','The host has reset the game. Enter your name to join again.'); d.onclick=()=>d.remove(); document.body.appendChild(d); setTimeout(()=>d.remove(),9000);
+}
 async function webAta(ad){
   const kontrol=new AbortController(), zaman=setTimeout(()=>kontrol.abort(),40000);
   try{ const j=await fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'ata',id:uid,ad}),signal:kontrol.signal}).then(r=>r.json());
+    if(j&&j.hata==='silindi'){ try{ localStorage.removeItem('sapantasi-uid'); }catch(e){} uid=webKimlik(); clearTimeout(zaman); return webAta(ad); }
     if(j&&j.ok&&GRUPLAR[j.grup]&&Number.isInteger(j.p)&&j.p>=0&&j.p<5) return {grup:j.grup,p:j.p}; }catch(e){}
   finally{ clearTimeout(zaman); }
   return null;
@@ -1600,7 +1611,7 @@ function panelCiz(){
   el.innerHTML=s+'</div>';
 }
 function csvMetni(){
-  const q=v=>'"'+String(v).replace(/"/g,'""')+'"', bas=(DIL==='en'?['Group','Rank','Name','Persona','Score','DeFilippis','Progress','Finished']:['Grup','Sıra','Ad','Persona','Puan','DeFilippis','İlerleme','Bitti']).concat(SAHNE.map((_,i)=>L('B','C')+(i+1)));
+  const q=v=>{ let t=String(v); if(/^[=+\-@]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; }, bas=(DIL==='en'?['Group','Rank','Name','Persona','Score','DeFilippis','Progress','Finished']:['Grup','Sıra','Ad','Persona','Puan','DeFilippis','İlerleme','Bitti']).concat(SAHNE.map((_,i)=>L('B','C')+(i+1)));
   const satir=[bas.map(q).join(',')];
   GRUP_SIRA.forEach(gk=>grupListe(gk,false).forEach((r,j)=>{ const g=GRUPLAR[gk];
     satir.push([g.ad,j+1,r.ad,g.personalar[r.p]?g.personalar[r.p][0]:'',r.puan,r.dp==null?'':r.dp,r.c.length+'/'+N,r.bitti?L('evet','yes'):L('hayır','no')].concat(SAHNE.map((_,i)=>r.c[i]!=null?HARF[+r.c[i]]+' ('+PUAN[SAHNE[i].q[gk][1][+r.c[i]][1]]+')':'')).map(q).join(',')); }));
