@@ -960,7 +960,10 @@ const VB=[-440,-215,980,685];
 let hayaletSil=[], yayaAnahtar=[];
 // örtme: maske yerine ressam sırası. Her derinlik (r+c) için önce binalar (bd), sonra hareketli şeyler (dy) çizilir.
 const DERIN=[]; for(let d=-3;d<=10;d++) DERIN.push(d);
-function katmanlar(){ if(!$('bd0')) $('ana').innerHTML=DERIN.map(d=>'<g id="bd'+d+'"></g><g id="dy'+d+'"></g>').join(''); }
+function katmanlar(){ if(!$('bd0')){ $('ana').innerHTML=DERIN.map(d=>'<g id="bd'+d+'"></g><g id="dy'+d+'"></g>').join(''); haritaOnceki={}; } }
+// harita yalnızca değişen yerlerde yeniden çizilir; bina çizimleri önbellekte tutulur (cevap verirken takılma olmasın)
+let haritaOnceki={}; const binaOnb={};
+function binaHazir(h,d,x,y){ const k=h[2]+'|'+d; return binaOnb[k]||(binaOnb[k]=bina(h,d,x,y)); }
 // ışıklı kavşaklar: [r, c, faz kayması (sn)]; çevrim 12 sn: c yönü 0-5 yeşil, 5-6 sarı; r yönü 6-11 yeşil, 11-12 sarı
 const SINYAL=[[.5,1.5,0],[2.5,1.5,4],[1.5,3.5,8],[3.5,3.5,2]], CEVRIM=12;
 let arabalar=[], isikEl=null, sonIsik='';
@@ -1162,7 +1165,7 @@ function haritaCiz(){
   const sira=[...HUCRE].sort((a,b)=>(a[0]+a[1])-(b[0]+b[1])||a[1]-b[1]);
   const tabelalar=[], sil=[]; let odakS='';
   const bdS={};
-  sira.forEach(h=>{ let s=''; const x=kx(h[0],h[1]),y=ky(h[0],h[1]),d=m[h[2]]; const B=bina(h,d,x,y), f=BT[d][2], H=binaH(h,d);
+  sira.forEach(h=>{ let s=''; const x=kx(h[0],h[1]),y=ky(h[0],h[1]),d=m[h[2]]; const B=binaHazir(h,d,x,y), f=BT[d][2], H=binaH(h,d);
     const ayak={apt:.62,kule:.5,dukkan:.68,kamu:.66,fabrika:.86,avm:.84}[f];
     if(ayak){ const hw=BW/2*ayak,hh=BH/2*ayak; if(f==='avm'){ sil.push([h[0],h[1],silu(x,y,hw,hh,H*.55)]); sil.push([h[0],h[1],silu(x+10,y-H*.55,hw*.45,hh*.45,H*.6)]); } else sil.push([h[0],h[1],silu(x,y,hw,hh,H+(f==='kamu'?6:f==='fabrika'?10:0))]); }
     const yeni=yeniHucreler.has(h[2]), odak=(yer===h[2]);
@@ -1175,17 +1178,8 @@ function haritaCiz(){
   let t='';
   tabelalar.sort((a,b)=>a[4]-b[4]).forEach(q=>{ t+=tabela(q[0],q[1],q[2],q[3],q[4]?(sahne&&sahne.kriz?'k':true):false);
     if(q[4]){ const sahneK=sahne&&sahne.kriz; t+='<g class="nabiz"><rect x="'+(q[0]-24)+'" y="'+(q[1]-46)+'" width="48" height="16" rx="8" fill="'+(sahneK?'#ff1010':'#ffd23f')+'"/><text x="'+q[0]+'" y="'+(q[1]-34)+'" text-anchor="middle" font-size="11" fill="'+(sahneK?'#fff':'#1b1b1b')+'">'+(sahneK?L('KRİZ','CRISIS'):L('BURADA','HERE'))+'</text></g>'; } });
-  katmanlar(); DERIN.forEach(d=>{ $('bd'+d).innerHTML=bdS[d]||''; }); $('tabela').innerHTML=odakS+t;
-  // örtme maskeleri: bir caddenin önünde kalan bütün binalar o caddedeki arabaları örter
-  const hepsi=sil.concat(hayaletSil); let mk='';
-  for(let k=-1;k<=3;k++) mk+='<mask id="mk-r'+k+'" maskUnits="userSpaceOnUse" x="'+VB[0]+'" y="'+VB[1]+'" width="'+VB[2]+'" height="'+VB[3]+'"><rect x="'+VB[0]+'" y="'+VB[1]+'" width="'+VB[2]+'" height="'+VB[3]+'" fill="#fff"/>'+sil.filter(q=>q[0]>=k+1).map(q=>'<polygon points="'+q[2]+'" fill="#000"/>').join('')+'</mask>';
-  for(let k=-1;k<=4;k++) mk+='<mask id="mk-c'+k+'" maskUnits="userSpaceOnUse" x="'+VB[0]+'" y="'+VB[1]+'" width="'+VB[2]+'" height="'+VB[3]+'"><rect x="'+VB[0]+'" y="'+VB[1]+'" width="'+VB[2]+'" height="'+VB[3]+'" fill="#fff"/>'+sil.filter(q=>q[1]>=k+1).map(q=>'<polygon points="'+q[2]+'" fill="#000"/>').join('')+'</mask>';
-  // yaya maskeleri: her grup yalnızca kendi çevresini hesaplar (performans için küçük bölge)
-  yayaAnahtar.forEach(k=>{ const [a,b]=k.split('_').map(Number), xs=[], ys=[];
-    [[a-.6,b-.6],[a-.6,b+1.3],[a+1.3,b-.6],[a+1.3,b+1.3]].forEach(([q,w])=>{ xs.push(kx(q,w)); ys.push(ky(q,w)); });
-    const x0=Math.min(...xs)-20, y0=Math.min(...ys)-30, w=Math.max(...xs)-x0+20, hh=Math.max(...ys)-y0+20;
-    mk+='<mask id="my'+k.replace('-','m').replace('-','m')+'" maskUnits="userSpaceOnUse" x="'+x0.toFixed(0)+'" y="'+y0.toFixed(0)+'" width="'+w.toFixed(0)+'" height="'+hh.toFixed(0)+'"><rect x="'+x0.toFixed(0)+'" y="'+y0.toFixed(0)+'" width="'+w.toFixed(0)+'" height="'+hh.toFixed(0)+'" fill="#fff"/>'+
-      hepsi.filter(q=>(q[0]>=a+1||q[1]>=b+1)&&q[0]<=a+3&&q[1]<=b+3).map(q=>'<polygon points="'+q[2]+'" fill="#000"/>').join('')+'</mask>'; });
+  katmanlar(); DERIN.forEach(d=>{ const v=bdS[d]||''; if(haritaOnceki[d]!==v){ $('bd'+d).innerHTML=v; haritaOnceki[d]=v; } });
+  if(haritaOnceki.tabela!==odakS+t){ $('tabela').innerHTML=odakS+t; haritaOnceki.tabela=odakS+t; }
   $('maske').innerHTML=''; // maskeler artık kullanılmıyor (ressam sırası daha hızlı)
   // telefonda odağa kaydır
   const kp=$('kaydir'); if(yer&&kp.scrollWidth>kp.clientWidth){ const h=HUCRE.find(h=>h[2]===yer); const fx=(kx(h[0],h[1])-VB[0])/VB[2]; kp.scrollLeft=Math.max(0,fx*kp.scrollWidth-kp.clientWidth/2); }
