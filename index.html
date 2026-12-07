@@ -958,6 +958,9 @@ function tabela(x,y,yazi,k,odak){
 }
 const VB=[-440,-215,980,685];
 let hayaletSil=[], yayaAnahtar=[];
+// örtme: maske yerine ressam sırası. Her derinlik (r+c) için önce binalar (bd), sonra hareketli şeyler (dy) çizilir.
+const DERIN=[]; for(let d=-3;d<=10;d++) DERIN.push(d);
+function katmanlar(){ if(!$('bd0')) $('ana').innerHTML=DERIN.map(d=>'<g id="bd'+d+'"></g><g id="dy'+d+'"></g>').join(''); }
 // ışıklı kavşaklar: [r, c, faz kayması (sn)]; çevrim 12 sn: c yönü 0-5 yeşil, 5-6 sarı; r yönü 6-11 yeşil, 11-12 sarı
 const SINYAL=[[.5,1.5,0],[2.5,1.5,4],[1.5,3.5,8],[3.5,3.5,2]], CEVRIM=12;
 let arabalar=[], isikEl=null, sonIsik='';
@@ -989,6 +992,7 @@ function trafikAdim(t,dt){
     a.u+=a.v*dt;
     const ust=a.yon>0?a.hi:-a.lo, alt=a.yon>0?a.lo:-a.hi; if(a.u>ust){ a.u=alt; a.gecti={}; }
     const [r,c]=arabaKonum(a); a.el.setAttribute('transform','translate('+kx(r,c).toFixed(1)+','+ky(r,c).toFixed(1)+')');
+    const sl=Math.max(-3,Math.min(10,Math.floor(r+c))); if(a.slot!==sl){ const kg=document.getElementById('dy'+sl); if(kg){ kg.appendChild(a.el); a.slot=sl; } }
     const dis=Math.max(0,-.6-r,r-3.6,-.6-c,c-4.6), op=Math.max(0,Math.min(1,1-dis/1.1)); if(a.op!==op){ a.op=op; a.el.setAttribute('opacity',op.toFixed(2)); } });
 }
 let trafikSon=0;
@@ -1082,7 +1086,7 @@ function sehirCiz(){
     for(let j=0;j<n;j++){ const tip=TIP[eks+String(sab).replace(/^0\./,'.').replace(/^-0\./,'-.')+'_'+yon]||'araba', renk=tip==='taksi'?'#f6c21c':ARABA[ai%ARABA.length], u0=(yon>0?lo:-hi)+(j+rnd()*.8)*(hi-lo)/n;
       cad[k]=(cad[k]||'')+'<g data-araba="'+ai+'">'+araba(eks,yon,renk,tip)+'</g>';
       arabalar.push({eks,sab,yon,lo,hi,u:u0,v:0,tip,uz:tip==='otobus'?.19:.09,vmax:tip==='otobus'?.24+rnd()*.04:tip==='taksi'?.4+rnd()*.06:.3+rnd()*.12,el:null}); ai++; } });
-  $('araba').innerHTML=Object.keys(cad).map(k=>'<g mask="url(#mk-'+k+')">'+cad[k]+'</g>').join('');
+  $('araba').innerHTML=Object.keys(cad).map(k=>cad[k]).join('');
   arabalar.forEach((a,i)=>{ a.el=document.querySelector('[data-araba="'+i+'"]'); });
   h='';
   const GIYSI=['#e94b3c','#3a7bd5','#f5c518','#2fae74','#ff8c42','#f2f2f2','#9b59b6','#e67e22','#1abc9c','#ec407a'], TEN=['#f1c27d','#c68642','#e0ac69','#8d5524'];
@@ -1139,8 +1143,9 @@ function sehirCiz(){
     h+=sar('<g transform="translate('+kx(r,c).toFixed(1)+','+ky(r,c).toFixed(1)+')">'+kedi(KEDI[j%KEDI.length],false)+'</g>',Math.floor(r),Math.floor(c)); });
   [[1,.36],[7,.36],[10,-.36],[13,.36]].forEach(([hi,dr],j)=>{ const r=HUCRE[hi][0]+dr, c=HUCRE[hi][1], yol='M'+P(r,c-.3)+' L'+P(r,c+.3)+' L'+P(r,c-.3), dur=(26+rnd()*14).toFixed(1), bas=(rnd()*dur).toFixed(1);
     yuru(yon(kedi(KEDI[(j+2)%KEDI.length],true),dur,bas),yol,dur,bas,false,[kx(r,c),ky(r,c)],Math.floor(r),HUCRE[hi][1]); });
-  yayaAnahtar=Object.keys(grup);
-  $('yaya').innerHTML=yayaAnahtar.map(k=>'<g mask="url(#my'+k.replace('-','m').replace('-','m')+')">'+grup[k]+'</g>').join('');
+  katmanlar(); yayaAnahtar=[]; const dyS={};
+  Object.keys(grup).forEach(k=>{ const ab=k.split('_').map(Number), d=kl(ab[0]+ab[1],-3,10); dyS[d]=(dyS[d]||'')+grup[k]; });
+  DERIN.forEach(d=>{ $('dy'+d).innerHTML=dyS[d]||''; }); $('yaya').innerHTML='';
 
   // kuşlar
   const kanat=(u)=>u?'M-6 0 Q-3 -5 0 0 Q3 -5 6 0':'M-6 -1 Q-3 2 0 0 Q3 2 6 -1';
@@ -1156,7 +1161,8 @@ function haritaCiz(){
   let s='';
   const sira=[...HUCRE].sort((a,b)=>(a[0]+a[1])-(b[0]+b[1])||a[1]-b[1]);
   const tabelalar=[], sil=[]; let odakS='';
-  sira.forEach(h=>{ const x=kx(h[0],h[1]),y=ky(h[0],h[1]),d=m[h[2]]; const B=bina(h,d,x,y), f=BT[d][2], H=binaH(h,d);
+  const bdS={};
+  sira.forEach(h=>{ let s=''; const x=kx(h[0],h[1]),y=ky(h[0],h[1]),d=m[h[2]]; const B=bina(h,d,x,y), f=BT[d][2], H=binaH(h,d);
     const ayak={apt:.62,kule:.5,dukkan:.68,kamu:.66,fabrika:.86,avm:.84}[f];
     if(ayak){ const hw=BW/2*ayak,hh=BH/2*ayak; if(f==='avm'){ sil.push([h[0],h[1],silu(x,y,hw,hh,H*.55)]); sil.push([h[0],h[1],silu(x+10,y-H*.55,hw*.45,hh*.45,H*.6)]); } else sil.push([h[0],h[1],silu(x,y,hw,hh,H+(f==='kamu'?6:f==='fabrika'?10:0))]); }
     const yeni=yeniHucreler.has(h[2]), odak=(yer===h[2]);
@@ -1164,11 +1170,12 @@ function haritaCiz(){
     if(odak){ const kr=sahne&&sahne.kriz, rk=kr?'#ff1010':'#ffd23f', hw=TW/2*.86, hh=TH/2*.86; s+='<polygon points="'+pt([[x,y-hh],[x+hw,y],[x,y+hh],[x-hw,y]])+'" fill="'+rk+'" fill-opacity=".22" stroke="'+rk+'" stroke-width="3.5" stroke-linejoin="round"><animate attributeName="stroke-opacity" values="1;.35;1" dur="1.2s" repeatCount="indefinite"/></polygon>'; }
     s+='<g'+(yeni?' class="yeni"':'')+'>'+(BT[d][2]==='arsa'||BT[d][2]==='park'||BT[d][2]==='otopark'||BT[d][2]==='meydan'?'':'<ellipse cx="'+(x+8)+'" cy="'+(y+6)+'" rx="'+(BW*.3)+'" ry="'+(BH*.22)+'" fill="rgba(0,0,0,.22)"/>')+B.svg+'</g>';
     tabelalar.push([x,y-B.H-4,tabelaYazi(h,d),BT[d][1],odak,h,x,y]);
+    bdS[h[0]+h[1]]=(bdS[h[0]+h[1]]||'')+s;
   });
   let t='';
   tabelalar.sort((a,b)=>a[4]-b[4]).forEach(q=>{ t+=tabela(q[0],q[1],q[2],q[3],q[4]?(sahne&&sahne.kriz?'k':true):false);
     if(q[4]){ const sahneK=sahne&&sahne.kriz; t+='<g class="nabiz"><rect x="'+(q[0]-24)+'" y="'+(q[1]-46)+'" width="48" height="16" rx="8" fill="'+(sahneK?'#ff1010':'#ffd23f')+'"/><text x="'+q[0]+'" y="'+(q[1]-34)+'" text-anchor="middle" font-size="11" fill="'+(sahneK?'#fff':'#1b1b1b')+'">'+(sahneK?L('KRİZ','CRISIS'):L('BURADA','HERE'))+'</text></g>'; } });
-  $('ana').innerHTML=s; $('tabela').innerHTML=odakS+t;
+  katmanlar(); DERIN.forEach(d=>{ $('bd'+d).innerHTML=bdS[d]||''; }); $('tabela').innerHTML=odakS+t;
   // örtme maskeleri: bir caddenin önünde kalan bütün binalar o caddedeki arabaları örter
   const hepsi=sil.concat(hayaletSil); let mk='';
   for(let k=-1;k<=3;k++) mk+='<mask id="mk-r'+k+'" maskUnits="userSpaceOnUse" x="'+VB[0]+'" y="'+VB[1]+'" width="'+VB[2]+'" height="'+VB[3]+'"><rect x="'+VB[0]+'" y="'+VB[1]+'" width="'+VB[2]+'" height="'+VB[3]+'" fill="#fff"/>'+sil.filter(q=>q[0]>=k+1).map(q=>'<polygon points="'+q[2]+'" fill="#000"/>').join('')+'</mask>';
@@ -1179,7 +1186,7 @@ function haritaCiz(){
     const x0=Math.min(...xs)-20, y0=Math.min(...ys)-30, w=Math.max(...xs)-x0+20, hh=Math.max(...ys)-y0+20;
     mk+='<mask id="my'+k.replace('-','m').replace('-','m')+'" maskUnits="userSpaceOnUse" x="'+x0.toFixed(0)+'" y="'+y0.toFixed(0)+'" width="'+w.toFixed(0)+'" height="'+hh.toFixed(0)+'"><rect x="'+x0.toFixed(0)+'" y="'+y0.toFixed(0)+'" width="'+w.toFixed(0)+'" height="'+hh.toFixed(0)+'" fill="#fff"/>'+
       hepsi.filter(q=>(q[0]>=a+1||q[1]>=b+1)&&q[0]<=a+3&&q[1]<=b+3).map(q=>'<polygon points="'+q[2]+'" fill="#000"/>').join('')+'</mask>'; });
-  $('maske').innerHTML=mk;
+  $('maske').innerHTML=''; // maskeler artık kullanılmıyor (ressam sırası daha hızlı)
   // telefonda odağa kaydır
   const kp=$('kaydir'); if(yer&&kp.scrollWidth>kp.clientWidth){ const h=HUCRE.find(h=>h[2]===yer); const fx=(kx(h[0],h[1])-VB[0])/VB[2]; kp.scrollLeft=Math.max(0,fx*kp.scrollWidth-kp.clientWidth/2); }
   yeniHucreler=new Set();
