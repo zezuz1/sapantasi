@@ -1516,7 +1516,7 @@ function webDb(){ return {
   collection(){ return { onSnapshot(cb){
     const ver=v=>cb({docs:Object.keys(v).map(id=>({id,data:()=>v[id]})),metadata:{fromCache:false}});
     if(sahip){ try{ const o=JSON.parse(sessionStorage.getItem('sapantasi-liste')||'null'); if(o) ver(o); }catch(e){} }
-    const cek=()=>webGet({islem:'liste'}).then(j=>{ if(j&&j.ok){ const v=j.veri||{}; webSon=Date.now(); if(sahip){ try{ sessionStorage.setItem('sapantasi-liste',JSON.stringify(v)); }catch(e){} } ver(v); } }).catch(()=>{})
+    const cek=()=>webGet(webAnahtar?{islem:'liste',anahtar:webAnahtar}:{islem:'liste',ben:uid}).then(j=>{ if(j&&j.ok){ const v=j.veri||{}; webSon=Date.now(); if(sahip){ try{ sessionStorage.setItem('sapantasi-liste',JSON.stringify(v)); }catch(e){} } ver(v); } }).catch(()=>{})
       .finally(()=>setTimeout(cek,sahip?4000:(60000)));
     cek(); } }; } }; }
 async function webHazirla(){
