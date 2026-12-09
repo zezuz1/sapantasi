@@ -230,7 +230,7 @@ svg text{font-family:var(--tabela);font-weight:700}
     <ol>
       <li>Puan, <b>rolünü ne kadar iyi oynadığını</b> ölçer. Kapitalist kârını ve pazarlık gücünü, Halk evini ve sesini, Belediye gelir ile halkın güvenini, Örgütleyiciler kolektif mülkiyeti ve bağımsızlığı korudukça puan kazanır.</li>
       <li>Toplam puanını yalnızca oyunu bitirince sonuç ekranında görürsün. En yüksek puan 20 × 5 = <b>100</b>'dür.</li>
-      <li>Sıralama <b>kendi grubunun içinde</b> yapılır. Eşitlikte oyunu önce bitiren öne geçer.</li>
+      <li>Sıralama <b>kendi grubunun içinde</b> yapılır. Eşitlikte oyunu önce bitiren öne geçer. Sıralamayı oyun sırasında kimse göremez; kazananlar oyun sonunda sınıfta açıklanır.</li>
       <li>Ayrıca her oyuncunun bir <b>DeFilippis puanı</b> vardır: kararlarının kitabın idealine (kolektif mülkiyet, tabana dayalı örgütlenme, dayanışma ağı) ne kadar yakın olduğunu ölçer. Bu puan, grubunun izin verdiği en kötü ve en iyi yol arasında 0–100'e ölçeklenir; böylece Kapitalist bir oyuncu da Örgütleyici bir oyuncuyla eşit şartlarda yarışır. Tüm gruplardan tek bir <b>DeFilippis birincisi</b> seçilir; bu kişi kendi grubunda birinci olmayabilir.</li>
     </ol>
     <h3>Sınıf kuralları</h3>
@@ -262,7 +262,7 @@ svg text{font-family:var(--tabela);font-weight:700}
     <ol>
       <li>Your score measures <b>how well you play your role</b>. The Capitalist scores by protecting profit and bargaining power, Residents their homes and voice, the Municipality revenue and public trust, Organizers collective ownership and independence.</li>
       <li>You see your total score only on the results screen after finishing the game. The maximum is 20 × 5 = <b>100</b>.</li>
-      <li>Rankings are <b>within your own group</b>. In a tie, whoever finished first ranks higher.</li>
+      <li>Rankings are <b>within your own group</b>. In a tie, whoever finished first ranks higher. No one can see the rankings during the game; winners are announced in class at the end.</li>
       <li>Every player also has a <b>DeFilippis score</b>: it measures how close your decisions are to the book's ideal (collective ownership, grassroots organizing, solidarity networks). It is scaled 0–100 between the worst and best paths your group allows, so a Capitalist player competes on equal terms with an Organizer. One overall <b>DeFilippis champion</b> is chosen from all groups; this person may not be first in their own group.</li>
     </ol>
     <h3>Class rules</h3>
@@ -965,12 +965,13 @@ function katmanlar(){ if(!$('bd0')){ $('ana').innerHTML=DERIN.map(d=>'<g id="bd'
 let haritaOnceki={}; const binaOnb={};
 function binaHazir(h,d,x,y){ const k=h[2]+'|'+d; return binaOnb[k]||(binaOnb[k]=bina(h,d,x,y)); }
 // ışıklı kavşaklar: [r, c, faz kayması (sn)]; çevrim 12 sn: c yönü 0-5 yeşil, 5-6 sarı; r yönü 6-11 yeşil, 11-12 sarı
-const SINYAL=[[.5,1.5,0],[2.5,1.5,4],[1.5,3.5,8],[3.5,3.5,2]], CEVRIM=12;
+const SINYAL=[[.5,1.5,0],[2.5,1.5,5],[1.5,3.5,10],[3.5,3.5,3]], CEVRIM=16;
 let arabalar=[], isikEl=null, sonIsik='';
 // otobüs durakları: [kaldırımdaki konum r, c] ve durağı kullanan otobüs hattı (eksen, sabit, yön, duruş noktası)
 const DURAKLAR=[{r:1.37,c:0,eks:'c',sab:1.5,yon:-1,dur:0},{r:3,c:1.37,eks:'r',sab:1.5,yon:1,dur:3}];
 function isikDurum(i,eksen,t){ const f=((t+SINYAL[i][2])%CEVRIM+CEVRIM)%CEVRIM;
-  if(eksen==='c') return f<5?'y':f<6?'s':'k'; return f<6?'k':f<11?'y':'s'; }
+  // c yönü: 5 sn yeşil, 1.5 sn sarı; sonra 1.5 sn her iki yön kırmızı (kavşak boşalsın); r yönü aynı düzende
+  if(eksen==='c') return f<5?'y':f<6.5?'s':'k'; return f<8?'k':f<13?'y':f<14.5?'s':'k'; }
 function arabaKonum(a){ const eks=a.u*a.yon; return a.eks==='c'?[a.sab+(a.yon>0?.05:-.05),eks]:[eks,a.sab+(a.yon>0?-.05:.05)]; }
 function trafikAdim(t,dt){
   // ışıklar
@@ -987,8 +988,11 @@ function trafikAdim(t,dt){
       if(kalan<.02&&a.v<.03){ if(!a.bekle) a.bekle=t+3; if(t<a.bekle) izin=0; else { (a.gecti=a.gecti||{})[i]=true; a.bekle=0; } }
       else izin=Math.min(izin,Math.max(0,kalan)); });
     SINYAL.forEach((q,i)=>{ const kesisim=a.eks==='c'?(q[0]===a.sab?q[1]:null):(q[1]===a.sab?q[0]:null); if(kesisim===null) return;
-      const dur=kesisim*a.yon-.18-a.uz, kalan=dur-a.u; if(kalan<-.02) return;
-      if(isikDurum(i,a.eks,t)!=='y'&&!(isikDurum(i,a.eks,t)==='s'&&kalan<.12)) izin=Math.min(izin,Math.max(0,kalan)); });
+      const dur=kesisim*a.yon-.25-a.uz, kalan=dur-a.u; if(kalan<-.02) return; // durma çizgisi yaya geçidinin önünde
+      const ld=isikDurum(i,a.eks,t), durabilir=kalan>a.v*a.v/(2*AR)+.01;
+      // sarıda: durabilecek kadar uzaktaysa durur; çizgiye çok yakınsa geçer (her iki yön kırmızı süresi kavşağı boşaltır)
+      if(ld==='k'||(ld==='s'&&(durabilir||a.sariDur===i))){ if(ld==='s') a.sariDur=i; izin=Math.min(izin,Math.max(0,kalan)); }
+      if(ld==='y'&&a.sariDur===i) a.sariDur=null; });
     arabalar.forEach(b=>{ if(b===a||b.eks!==a.eks||b.sab!==a.sab||b.yon!==a.yon) return; const fark=b.u-a.u; if(fark>0) izin=Math.min(izin,Math.max(0,fark-(a.uz+b.uz)-.08)); });
     const hedef=izin<.01?0:Math.min(a.vmax,Math.sqrt(2*AR*izin));
     a.v=hedef<a.v?hedef:Math.min(hedef,a.v+AR*dt);
@@ -1100,21 +1104,26 @@ function sehirCiz(){
   const grup={}; const sar=(ic,mr,mc)=>{ const k=kl(mr,-1,3)+'_'+kl(mc,-1,4); grup[k]=(grup[k]||'')+ic; return ''; };
   const yuru=(kisi,yol,dur,bas,gidip,dur0,mr,mc)=>{ h+=sar(hareket?'<g>'+kisi+'<animateMotion dur="'+dur+'s" begin="-'+bas+'s" repeatCount="indefinite" path="'+yol+'"'+(gidip?' keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"':'')+'/></g>':'<g transform="translate('+dur0[0].toFixed(1)+','+dur0[1].toFixed(1)+')">'+kisi+'</g>',mr,mc); };
   isikBekleyen.forEach(q=>sar(q[0],q[1],q[2]));
-  DURAKLAR.forEach((d,di)=>{ const x=kx(d.r,d.c), y=ky(d.r,d.c);
-    let g='<g><ellipse cx="'+x+'" cy="'+(y+2)+'" rx="15" ry="5" fill="rgba(0,0,0,.28)"/>';
-    // arka cam ve yan camlar
-    g+='<polygon points="'+pt([[x-13,y-1],[x+5,y+8],[x+5,y-12],[x-13,y-21]])+'" fill="rgba(190,225,255,.45)" stroke="#9fb3c8" stroke-width="1"/>';
-    g+='<line x1="'+(x-13)+'" y1="'+(y-1)+'" x2="'+(x-13)+'" y2="'+(y-23)+'" stroke="#c9d1dc" stroke-width="1.6"/><line x1="'+(x+5)+'" y1="'+(y+8)+'" x2="'+(x+5)+'" y2="'+(y-14)+'" stroke="#c9d1dc" stroke-width="1.6"/>';
-    // bank
-    g+='<polygon points="'+pt([[x-10,y-3],[x+3,y+3.5],[x+3,y+1.5],[x-10,y-5]])+'" fill="#8b5a2b"/>';
-    // çatı
-    g+='<polygon points="'+pt([[x-16,y-23],[x+6,y-12],[x+12,y-15],[x-10,y-26]])+'" fill="#1f6fd1" stroke="#0f3f80" stroke-width=".8"/>';
-    // durak levhası: direk ve otobüs işareti
-    const sx=x+12, sy=y+4;
-    g+='<line x1="'+sx+'" y1="'+sy+'" x2="'+sx+'" y2="'+(sy-28)+'" stroke="#c9d1dc" stroke-width="1.4"/><circle cx="'+sx+'" cy="'+(sy-31)+'" r="5.5" fill="#1f6fd1" stroke="#fff" stroke-width="1.2"/><rect x="'+(sx-3)+'" y="'+(sy-34)+'" width="6" height="5" rx="1" fill="#fff"/><rect x="'+(sx-2.2)+'" y="'+(sy-33.2)+'" width="4.4" height="1.8" fill="#1f6fd1"/>';
+  // otobüs durakları: yola paralel, kaldırımın üzerinde; arka camı yoldan uzak tarafta
+  DURAKLAR.forEach((d,di)=>{
+    const boy=d.eks==='c'?[0,1]:[1,0], konum=d.eks==='c'?d.r:d.c, ic=konum<d.sab?-1:1, dik=d.eks==='c'?[ic,0]:[0,ic];
+    const G=(u,v)=>[d.r+boy[0]*u+dik[0]*v, d.c+boy[1]*u+dik[1]*v], X=(u,v,h)=>{ const q=G(u,v); return [kx(q[0],q[1]), ky(q[0],q[1])-(h||0)]; };
+    const L=.13, ON=.0, AR=.075, H=19, cam='rgba(190,225,255,.42)', cer='#c9d1dc';
+    const duvar=(u0,v0,u1,v1,h0,h1,f,st)=>'<polygon points="'+pt([X(u0,v0,h0),X(u1,v1,h0),X(u1,v1,h1),X(u0,v0,h1)])+'" fill="'+f+'"'+(st?' stroke="'+st+'" stroke-width=".9"':'')+'/>';
+    let g='<g>';
+    g+='<polygon points="'+pt([X(-L-.03,ON-.01),X(L+.03,ON-.01),X(L+.03,AR+.02),X(-L-.03,AR+.02)])+'" fill="rgba(0,0,0,.25)"/>';      // gölge
+    g+=duvar(-L,AR,L,AR,0,H,cam,'#9fb3c8');                                                                                           // arka cam
+    g+=duvar(-L,ON+.01,-L,AR,0,H,cam,'#9fb3c8')+duvar(L,ON+.01,L,AR,0,H,cam,'#9fb3c8');                                               // yan camlar
+    [[-L,AR],[L,AR],[-L,ON+.01],[L,ON+.01]].forEach(k=>{ const a=X(k[0],k[1],0), b=X(k[0],k[1],H+1); g+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+cer+'" stroke-width="1.4"/>'; });
+    g+='<polygon points="'+pt([X(-L*.85,AR-.005,6),X(L*.85,AR-.005,6),X(L*.85,AR-.032,6),X(-L*.85,AR-.032,6)])+'" fill="#8b5a2b"/>'; // bank
+    // bekleyen yolcular: sığınağın içinde, yola bakarak
+    [[-.06,.03],[.05,.035]].forEach((o,k)=>{ const q=G(o[0],o[1]); g+='<g transform="translate('+kx(q[0],q[1]).toFixed(1)+','+ky(q[0],q[1]).toFixed(1)+')">'+kisiS(700+di*7+k,k?.8:1)+'</g>'; });
+    g+='<polygon points="'+pt([X(-L-.02,ON-.015,H+1),X(L+.02,ON-.015,H+1),X(L+.02,AR+.012,H+1),X(-L-.02,AR+.012,H+1)])+'" fill="#1f6fd1" stroke="#0f3f80" stroke-width=".8"/>'; // çatı
+    g+='<polygon points="'+pt([X(-L-.02,ON-.015,H+1),X(L+.02,ON-.015,H+1),X(L+.02,ON-.015,H-2),X(-L-.02,ON-.015,H-2)])+'" fill="#17549e"/>';
+    // durak levhası: yol tarafındaki uçta direk ve otobüs işareti
+    const a=X(L+.05,ON+.005,0), sy=a[1];
+    g+='<line x1="'+a[0].toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+a[0].toFixed(1)+'" y2="'+(sy-27).toFixed(1)+'" stroke="'+cer+'" stroke-width="1.4"/><circle cx="'+a[0].toFixed(1)+'" cy="'+(sy-30).toFixed(1)+'" r="5.5" fill="#1f6fd1" stroke="#fff" stroke-width="1.2"/><rect x="'+(a[0]-3).toFixed(1)+'" y="'+(sy-33).toFixed(1)+'" width="6" height="5" rx="1" fill="#fff"/><rect x="'+(a[0]-2.2).toFixed(1)+'" y="'+(sy-32.2).toFixed(1)+'" width="4.4" height="1.8" fill="#1f6fd1"/>';
     g+='</g>';
-    // bekleyen yolcular
-    [[-.04,-.06],[.03,.05]].forEach((o,k)=>{ g+='<g transform="translate('+kx(d.r+o[0]+(d.eks==='c'?0:.02),d.c+o[1]+(d.eks==='c'?.02:0)).toFixed(1)+','+ky(d.r+o[0]+(d.eks==='c'?0:.02),d.c+o[1]+(d.eks==='c'?.02:0)).toFixed(1)+')">'+kisiS(700+di*7+k,k?.8:1)+'</g>'; });
     sar(g,Math.floor(d.r),Math.floor(d.c)); });
   const yon=(ic,dur,bas)=>hareket?'<g>'+ic+'<animateTransform attributeName="transform" type="scale" values="1 1;-1 1" keyTimes="0;.5" calcMode="discrete" dur="'+dur+'s" begin="-'+bas+'s" repeatCount="indefinite"/></g>':ic;
   const onYol=(r,c,a)=>'M'+P(r+a,c-a)+' L'+P(r+a,c+a)+' L'+P(r-a,c+a);
@@ -1331,13 +1340,12 @@ function sagCiz(){
         '<div class="satir"><button class="btn ana" data-act="ileri">'+(S.c.length>=N?L('Sonuçları gör','See results'):L('Sonraki bölüm','Next chapter'))+'</button></div>'; }
     s+='</div>'+ilerlemeHTML()+'</div>';
   } else if(S.faz==='son'){
-    const g=GRUPLAR[S.grup], puan=puanHesap(S.grup,S.c), L_=grupListe(S.grup), sira=L_.findIndex(r=>r.id===benId())+1;
+    const g=GRUPLAR[S.grup], puan=puanHesap(S.grup,S.c);
     s='<div class="kart"><div class="ust-etiket">'+L('10 yıl tamamlandı · ','10 years complete · ')+esc(g.ad)+'</div><div class="dev">'+puan+'<span style="font-size:.35em;color:var(--kmuted)"> / '+MAKS+'</span></div>'+
-      '<h2 style="margin-top:6px">'+(sira?L(esc(g.ad)+' grubunda '+sira+'. sıradasın','You are #'+sira+' in the '+esc(g.ad)+' group'):L('Puanın kaydedildi','Your score is saved'))+'</h2>'+
-      '<p class="not">'+(L_.length>1?L(L_.length+' oyuncu arasında. Sıralama diğerleri bitirdikçe canlı güncellenir.','Out of '+L_.length+' players. The ranking updates live as others finish.'):L('Grubundan başka oyuncular bitirdikçe sıralama burada belirecek.','The ranking will appear here as other players in your group finish.'))+'</p>'+
-      (()=>{ const D=dpListe(true), ds=D.findIndex(r=>r.id===benId())+1, dp=dpHesap(S.grup,S.c); return '<div class="dp-kutu"><div><span class="dp-et">'+L('DeFilippis puanın ','Your DeFilippis score ')+'</span><span class="dp-b">'+dp+'</span><span class="dp-et"> / 100</span></div><p>'+L('Kararlarının kitabın idealine ne kadar yakın olduğu; grubunun izin verdiği en kötü ve en iyi yol arasında ölçülür. ','How close your decisions are to the book\'s ideal, measured between the worst and best paths your group allows. ')+(ds?L('Bitiren '+D.length+' oyuncu arasında <b>'+ds+'.</b> sıradasın'+(ds===1?' — şu an DeFilippis birincisisin.':'.'),'You are <b>#'+ds+'</b> among '+D.length+' players who finished'+(ds===1?' — you are currently the DeFilippis champion.':'.')):'')+'</p></div>'; })()+
+      '<h2 style="margin-top:6px">'+L('Puanın kaydedildi','Your score is saved')+'</h2>'+
+      '<p class="not">'+L('Sıralamalar oyun sırasında gizli tutulur; kazananlar oyun sonunda sınıfta açıklanacak.','Rankings stay hidden during the game; winners will be announced in class at the end.')+'</p>'+
+      (()=>{ const dp=dpHesap(S.grup,S.c); return '<div class="dp-kutu"><div><span class="dp-et">'+L('DeFilippis puanın ','Your DeFilippis score ')+'</span><span class="dp-b">'+dp+'</span><span class="dp-et"> / 100</span></div><p>'+L('Kararlarının kitabın idealine ne kadar yakın olduğu; grubunun izin verdiği en kötü ve en iyi yol arasında ölçülür. ','How close your decisions are to the book\'s ideal, measured between the worst and best paths your group allows. ')+''+'</p></div>'; })()+
       (()=>{ const kod=sonucKodu(S.grup,S.p,S.c); return kod?'<div class="kod-kutu"><div><div class="dp-et">'+L('Sonuç kodun','Your result code')+'</div><div class="kod">'+kod+'</div></div><p>'+L('Sonucun kurucuya ulaşmazsa bu kodu ona ver ya da fotoğrafını çek; sonucun aynen eklenir.','If your result does not reach the host, give them this code or a photo of it; your result will be added exactly.')+'</p></div>':''; })()+
-      '<ol class="lb">'+L_.map((r,j)=>'<li class="'+(r.id===benId()?'ben':'')+'"><span class="s">'+(j+1)+'.</span><span>'+esc(r.ad)+(r.id===benId()?L(' (sen)',' (you)'):'')+'<span class="alt">'+esc(g.personalar[r.p]?g.personalar[r.p][0]:'')+' · '+(r.bitti?L('bitirdi','finished'):r.c.length+'/'+N+L(' bölüm',' chapters'))+'</span></span><span class="pu">'+r.puan+'</span></li>').join('')+'</ol>'+
       '<h2 style="font-size:26px;margin-top:22px">'+L('Sapantaşı\'nda on yıl sonra','Sapantaşı ten years later')+'</h2><div class="olay">'+sonHikaye(S).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>'+
       '<div class="satir" style="justify-content:space-between"><h2 style="font-size:26px;margin:0">'+L('Kararların','Your decisions')+'</h2><button class="btn" '+B2+' data-act="puan-detay" aria-expanded="'+puanDetay+'">'+(puanDetay?L('Detayları gizle','Hide details'):L('Puan detayları','Score details'))+'</button></div>'+
       (puanDetay?'<div class="detaylar">'+S.c.map((k,i)=>{ const q=SAHNE[i].q[S.grup], sec=+k;
@@ -1509,7 +1517,7 @@ function webDb(){ return {
     const ver=v=>cb({docs:Object.keys(v).map(id=>({id,data:()=>v[id]})),metadata:{fromCache:false}});
     if(sahip){ try{ const o=JSON.parse(sessionStorage.getItem('sapantasi-liste')||'null'); if(o) ver(o); }catch(e){} }
     const cek=()=>webGet({islem:'liste'}).then(j=>{ if(j&&j.ok){ const v=j.veri||{}; webSon=Date.now(); if(sahip){ try{ sessionStorage.setItem('sapantasi-liste',JSON.stringify(v)); }catch(e){} } ver(v); } }).catch(()=>{})
-      .finally(()=>setTimeout(cek,sahip?4000:(S.grup&&S.faz!=='son'?60000:15000)));
+      .finally(()=>setTimeout(cek,sahip?4000:(60000)));
     cek(); } }; } }; }
 async function webHazirla(){
   webMod=true; uid=webKimlik();
