@@ -1567,11 +1567,12 @@ function webSilindi(){
   d.textContent=L('Oyun kurucu tarafından sıfırlandı. Adını yazıp yeniden katılabilirsin.','The host has reset the game. Enter your name to join again.'); d.onclick=()=>d.remove(); document.body.appendChild(d); setTimeout(()=>d.remove(),9000);
 }
 async function webAta(ad){
-  const kontrol=new AbortController(), zaman=setTimeout(()=>kontrol.abort(),40000);
+  const kontrol=new AbortController(), zaman=setTimeout(()=>kontrol.abort(),150000);
   try{ const j=await fetch(WEB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem:'ata',id:uid,ad}),signal:kontrol.signal}).then(r=>r.json());
     if(j&&j.hata==='silindi'){ try{ localStorage.removeItem('sapantasi-uid'); }catch(e){} uid=webKimlik(); clearTimeout(zaman); return webAta(ad); }
     if(j&&j.ok&&GRUPLAR[j.grup]&&Number.isInteger(j.p)&&j.p>=0&&j.p<5) return {grup:j.grup,p:j.p}; }catch(e){}
   finally{ clearTimeout(zaman); }
+  if(!webAta.tekrar){ webAta.tekrar=true; await new Promise(r=>setTimeout(r,1500+Math.random()*2500)); return webAta(ad); }
   return null;
 }
 async function baglan(){
