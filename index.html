@@ -15,6 +15,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--govde);overflow-x:clip;margin:0}
+.imza{margin:28px 0 18px;text-align:center;font-size:12px;color:var(--muted);opacity:.75;letter-spacing:.02em}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--vurgu);outline-offset:2px}
 .kap{max-width:1480px;margin:0 auto;padding-block:14px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -206,6 +207,7 @@ svg text{font-family:var(--tabela);font-weight:700}
   <section class="fotolar" id="fotolar" hidden aria-label="100 puan alınsaydı"></section>
   <section class="panel" id="panel" hidden></section>
   <section class="panel" id="kodPanel" hidden></section>
+  <footer class="imza" id="imza">Oyunu tasarlayanlar: Zeynep Nil Tok Erdoğan ve Damla Soyluoğlu</footer>
 </div>
 
 <div class="perde" id="kurallar" hidden>
@@ -1265,7 +1267,7 @@ SAHNE.forEach(sh=>{ yuva(sh,'b'); yuva(sh,'h'); Object.values(sh.q).forEach(q=>{
 HUCRE.forEach(h=>yuva(h,3)); Object.values(BT).forEach(v=>yuva(v,0)); Object.keys(OLAY).forEach(k=>yuva(OLAY,k)); Object.values(KAPANIS).forEach(a=>a.forEach((_,i)=>yuva(a,i)));
 const STATIK=[
  ['#altBaslik',"Goliath'a karşı",'Against Goliath'],['#altKucuk','Planlama Teorisi · DeFilippis, Unmaking Goliath','Planning Theory · DeFilippis, Unmaking Goliath'],
- ['[data-act=kurallar].btn','Kurallar','Rules'],['#yenidenBtn','Baştan oyna','Play again'],['#panelBtn','Kurucu paneli','Host panel'],
+ ['[data-act=kurallar].btn','Kurallar','Rules'],['#imza','Oyunu tasarlayanlar: Zeynep Nil Tok Erdoğan ve Damla Soyluoğlu','Game created by Zeynep Nil Tok Erdoğan and Damla Soyluoğlu'],['#yenidenBtn','Baştan oyna','Play again'],['#panelBtn','Kurucu paneli','Host panel'],
  ['#lj1','Kolektif mülkiyet','Collective ownership'],['#lj2','Sermaye','Capital'],['#lj3','Şirket','Corporate'],['#lj4','Kamu','Public'],['#lj5','Halk ve esnaf','Residents and shopkeepers'],['#lj6','Boş ya da kapalı','Vacant or closed']];
 function statikDil(){
   STATIK.forEach(([q,t,e])=>{ const el=document.querySelector(q); if(el) el.textContent=DIL==='en'?e:t; });
